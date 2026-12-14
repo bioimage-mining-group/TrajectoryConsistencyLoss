@@ -12,9 +12,9 @@ import numpy as np
 from src.models.centroid_extractors import SoftFlowSpecialCentroidExtractor, SoftCentroidExtractor
     
 
-class CellPoseLikelihoodCriteria(L.LightningModule):
+class TrajectoryConsistencyFinetune(L.LightningModule):
     def __init__(self, model, kalman_filter=None, cell_diam=5, lr=1e-3, total_iters=25, batch_size=32, weights_kalman_loss=(1.0, 1.0, 0.0), teflon_tracker = None, flow_loss = True, prob_loss = True):  
-        super(CellPoseLikelihoodCriteria, self).__init__()
+        super(TrajectoryConsistencyFinetune, self).__init__()
 
         self.model = model                  # Objet Cellpose complet
         self.net = model.net                # Réseau PyTorch
@@ -44,9 +44,6 @@ class CellPoseLikelihoodCriteria(L.LightningModule):
         self.last_p = None
         self.teflon_tracker = teflon_tracker
         self.likelihood = []
-
-
-
 
     def forward(self, x):
 
@@ -104,16 +101,11 @@ class CellPoseLikelihoodCriteria(L.LightningModule):
             )  # (N, 3)
 
             observations_batch.append(observations)
-        # self.plot_cellpose_observations(
-        # z,
-        # instances,
-        # observations_batch,
-        # frame_idx=0
-        # )
+
         return observations_batch
 
 
-    def extract_observations(self, z, instances):
+    def extract_observations_flow(self, z, instances):
         """
         z : (B*n, 3, H, W)
         Retourne une liste de tenseurs (K_i, 3)
@@ -343,7 +335,7 @@ class CellPoseLikelihoodCriteria(L.LightningModule):
 
             # etape extraction des centroids differentiables et de ces trajectoires
             if self.flow_loss:
-                obs_flow = self.extract_observations(outputs[0], instances) 
+                obs_flow = self.extract_observations_flow(outputs[0], instances) 
                 result_flow = self.compute_trajectory_loss(obs_flow, reverse=False)
                 total_loss += result_flow["loss"]
                 number_of_point += result_flow["n_loss_terms"]

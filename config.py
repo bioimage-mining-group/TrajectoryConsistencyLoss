@@ -1,12 +1,12 @@
 from pathlib import Path
 import numpy as np
 
-from teflon_tracker.matrix_builder import (
+from external.teflon_tracker.matrix_builder import (
     build_transition_matrix, 
     build_observation_matrix, 
     build_transition_covariance_matrix
 )
-from teflon_tracker.euclidean_tracker_pmms import Tracker
+from  external.teflon_tracker.euclidean_tracker_pmms import Tracker
 
 # --- Données ---
 DATA_DIR = Path("/data2/sophie/datas")  # adapte à ton vrai chemin

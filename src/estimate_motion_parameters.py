@@ -217,7 +217,7 @@ def estimate_Q_directed(gt_tracks_full, F, window=5):
 
 
 
-def estimate_covariances(model, dataset, seq, F, kalman_model = "directed", pretrained_model = "nuclei", shift = False):    
+def estimate_covariances(model, dataset, seq, F, kalman_model = "directed", pretrained_model = "nuclei"):    
     """
     trajectories : liste de (T, n_obs) — positions mesurées (et aire) par track,
     Retourne (Q, R) cohérents avec la structure de F/H.
@@ -228,14 +228,10 @@ def estimate_covariances(model, dataset, seq, F, kalman_model = "directed", pret
         diam_cells = "30.0"
     elif pretrained_model == "nuclei":
         diam_cells = "17.0"
-    # path_cellpose = DATASETS["cellpose"]["01"] / "cellpose_preprocessed_17.0" 
     path_cellpose = DATASETS[dataset][seq] / f"cellpose_preprocessed_{diam_cells}"
     image_files = sorted((path_cellpose / "images").glob("image_time_*.tif"))
     gt_files = sorted((path_cellpose / "gt_instances").glob("gt_time_*.tif"))
-    if shift:
-        path_cellpose = DATASETS[dataset][seq] / f"cellpose_preprocessed_{diam_cells}_shift"
-        image_files = sorted((path_cellpose / "images").glob("image_time_*.tif"))[:61]
-        gt_files = sorted((path_cellpose / "gt_instances").glob("gt_time_*.tif"))[:61]
+    
 
     instances, __, __, __ = inference_instance_dataset(model, image_files=image_files)     
 
@@ -243,7 +239,7 @@ def estimate_covariances(model, dataset, seq, F, kalman_model = "directed", pret
 
     gts = []
     for i, gt_f in enumerate(gt_files):
-        gt = read_image(gt_f).astype(np.uint16)
+        gt = load_image(gt_f).astype(np.uint16)
         gts.append(gt)
 
     gts_stack = np.stack(gts)
@@ -257,7 +253,7 @@ def estimate_covariances(model, dataset, seq, F, kalman_model = "directed", pret
     gts = []
     for i, gt_f in enumerate(gt_files):
         print(f"loading {gt_f} ...")
-        gt = read_image(gt_f).astype(np.uint16)
+        gt = load_image(gt_f).astype(np.uint16)
         gts.append(gt)
 
     gts_stack = np.stack(gts)
