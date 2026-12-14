@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Datasets
+data/*
+!data/README.md
+
+# Experimental results
+results/
+outputs/
+lightning_logs/
+wandb/
+checkpoints/
+
+# Model weights
+*.ckpt
+*.pth
+*.pt
+
+# Logs
+*.log
+
+# System files
+.DS_Store
