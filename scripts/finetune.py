@@ -9,7 +9,7 @@ from torchvision import transforms
 import os
 from src.callbacks import VisualizationCallback
 
-from config import DATASETS, RESULTS_DIR, get_kalman_params
+from config import DATASETS, RESULTS_DIR, TARGET_DIAMETER, get_kalman_params
 from src.utils import load_image, make_run_dir
 from src.datasets import FixedBlockDataset, FixedBlockDataModule
 from src.models.trajectory_consistency_model import TrajectoryConsistencyModel
@@ -31,7 +31,7 @@ def get_parser():
                         help="model de cellpose pré-entraîné (ex: cyto3, nuclei)")
       parser.add_argument("--stride", type=int,default=20,
                               help="stride des trajectoires vues par le reseau")
-      parser.add_argument("--lr", type=float, default=1e-4)        
+      parser.add_argument("--lr", type=float, default=1e-5)        
       parser.add_argument("--seq-length", type=int, default=20)    
       parser.add_argument("--max-epochs", type=int, default=30)    
       parser.add_argument("--batch-size", type=int, default=1)     
@@ -51,20 +51,25 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
     os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
-
-    args = get_parser().parse_args()
-    run_dir = make_run_dir(f"{args.dataset}/cellpose_finetune", RESULTS_DIR)
     os.environ['TORCH_USE_CUDA_DSA'] = "1"
+    args = get_parser().parse_args()
+
+    if not (args.flow_loss or args.prob_loss):
+        args.error(
+            "At least one loss must be enabled: --flow-loss or --prob-loss."
+        )
+
+
+    run_dir = make_run_dir(f"{args.dataset}/cellpose_finetune", RESULTS_DIR)
+
 
     # --- device ---
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.set_float32_matmul_precision("medium")
 
     # --- 1. données : split temporel + troncature au bloc complet ---
-    if args.pretrained == "cyto3":
-        diam_cells = "30.0"
-    elif args.pretrained == "nuclei":
-        diam_cells = "17.0"
+    diam_cells = TARGET_DIAMETER[args.pretrained]
+
     img_seq_list, gt_seq_list = [], []
     for seq in args.seq :
         seq_dir = Path(DATASETS[args.dataset][seq])
@@ -117,20 +122,18 @@ def main():
     Q = Q * np.array(MASQUE_Q_R[args.kalman_model]["Q"])
     R = R * np.array(MASQUE_Q_R[args.kalman_model]["R"])
 
-    print("calculate Q:", Q)
-    print("calculate R:", R)
 
     kalman_filter = TorchBatchKalmanFilter(F, H, Q, R, model_type= args.kalman_model, device=device)
     np.set_printoptions(precision=3, suppress=True)
 
     if args.pretrained == "cyto3":
-        diam_cells = 60
+        diam_cells_flow = 60
     elif args.pretrained == "nuclei":   
-        diam_cells = 20 
+        diam_cells_flow = 20 
 
 
     finetuned_model = TrajectoryConsistencyModel(
-    model= cellpose, kalman_filter=kalman_filter, cell_diam=diam_cells, lr=args.lr,
+    model= cellpose, kalman_filter=kalman_filter, cell_diam=diam_cells_flow, lr=args.lr,
     total_iters=total_steps, batch_size=args.batch_size, weights_kalman_loss=tuple(args.w_kalman), 
     teflon_tracker=tracker_pmms, flow_loss=args.flow_loss, prob_loss=args.prob_loss)
 

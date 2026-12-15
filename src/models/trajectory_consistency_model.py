@@ -4,21 +4,21 @@ import lightning as L
 import torch
 from torch.optim.lr_scheduler import CosineAnnealingWarmRestarts
 import numpy as np
-from src.nn_utils.kalman_loss import WeightedKalmanLikelihoodLossBatched
+from src.models.loss import WeightedKalmanLikelihoodLossBatched
 from torch.nn.utils.rnn import pad_sequence
 import matplotlib.pyplot as plt
 import numpy as np
 
-from src.models.centroid_extractors import SoftFlowSpecialCentroidExtractor, SoftCentroidExtractor
+from src.models.centroid_extractors import SoftFlowCentroidExtractor, SoftCentroidExtractor
     
 
-class TrajectoryConsistencyFinetune(L.LightningModule):
+class TrajectoryConsistencyModel(L.LightningModule):
     def __init__(self, model, kalman_filter=None, cell_diam=5, lr=1e-3, total_iters=25, batch_size=32, weights_kalman_loss=(1.0, 1.0, 0.0), teflon_tracker = None, flow_loss = True, prob_loss = True):  
-        super(TrajectoryConsistencyFinetune, self).__init__()
+        super(TrajectoryConsistencyModel, self).__init__()
 
         self.model = model                  # Objet Cellpose complet
         self.net = model.net                # Réseau PyTorch
-        self.extractor = SoftFlowSpecialCentroidExtractor(niter=cell_diam, step=0.5)
+        self.extractor = SoftFlowCentroidExtractor(niter=cell_diam, step=0.5)
 
         self.prob_extractor = SoftCentroidExtractor(beta=100.0)
 

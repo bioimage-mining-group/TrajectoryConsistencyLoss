@@ -9,6 +9,8 @@ from skimage.segmentation import watershed
 from skimage.measure import regionprops
 from pathlib import Path
 import tifffile as tiff
+import imageio.v2 as imageio
+from skimage.transform import resize
 
 def save_image(image, output_path):
     image_pil = Image.fromarray(image)
@@ -27,20 +29,6 @@ def load_image(path):
     return img.astype(np.float32)
 
 
-# def normalize_image(image, maxi=None):
-#     image = image.astype(np.float64)  # Convertir en float64 dès le départ
-
-#     if maxi is None:
-#         maxi = np.amax(image)
-
-#     mini = np.amin(image)
-#     maxi_image = np.amax(image)
-
-#     if mini == maxi_image:
-#         return np.zeros_like(image, dtype=np.float64)  # Retourne un tableau de 0 si image est uniforme
-
-#     image_norm = ((image - mini) / (maxi_image - mini)) * maxi
-#     return image_norm
 
 def percentile_normalize(img, low=1, high=99.8):
     p_low, p_high = np.percentile(img, (low, high))
@@ -127,4 +115,87 @@ def make_result_dir(model_dir: Path, *subdirs: str) -> Path:
     result_dir.mkdir(parents=True, exist_ok=True)
     return result_dir
 
+
+
+def normalize99(img, percentiles=(1.0, 99.0), clip=False):
+    """Normalisation percentile par image."""
+    x = np.asarray(img, dtype=np.float32)
+    lo, hi = np.percentile(x, percentiles)
+
+    if hi - lo <= 1e-3:
+        return np.zeros_like(x, dtype=np.float32)
+
+    x = (x - lo) / (hi - lo)
+
+    if clip:
+        x = np.clip(x, 0.0, 1.0)
+
+    return x
+
+
+def rescale_by_diameter(image, scale, order):
+    """Redimensionne d'un facteur scalaire."""
+    h, w = image.shape[:2]
+
+    new_h = max(1, int(round(h * scale)))
+    new_w = max(1, int(round(w * scale)))
+
+    out = resize(
+        image,
+        (new_h, new_w),
+        order=order,
+        preserve_range=True,
+        anti_aliasing=(order != 0)
+    )
+
+    return out.astype(image.dtype)
+
+
+def load_image_gray(path):
+    img = imageio.imread(path)
+
+    if img.ndim == 3:
+        img = img[..., :3] @ np.array([0.299, 0.587, 0.114])
+
+    return img
+
+
+def pad_to(image, target_size=(512, 512), pad_value=0):
+    """Crop central si nécessaire, puis padding centré."""
+    target_h, target_w = target_size
+    h, w = image.shape[:2]
+
+    if h > target_h:
+        top = (h - target_h) // 2
+        image = image[top:top + target_h, :]
+        print(
+            f"[warn] image {w}x{h} > "
+            f"{target_w}x{target_h} après rescale -> crop central"
+        )
+
+    if w > target_w:
+        left = (w - target_w) // 2
+        image = image[:, left:left + target_w]
+        print(
+            f"[warn] image {w}x{h} > "
+            f"{target_w}x{target_h} après rescale -> crop central"
+        )
+
+    h, w = image.shape[:2]
+
+    pad_h = target_h - h
+    pad_w = target_w - w
+
+    pad_top = pad_h // 2
+    pad_left = pad_w // 2
+
+    return np.pad(
+        image,
+        (
+            (pad_top, pad_h - pad_top),
+            (pad_left, pad_w - pad_left)
+        ),
+        mode="constant",
+        constant_values=pad_value
+    )
 

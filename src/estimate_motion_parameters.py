@@ -8,7 +8,7 @@ import torch
 from scipy.spatial.distance import cdist
 from scipy.optimize import linear_sum_assignment
 import matplotlib.pyplot as plt
-from cellpose_predict import inference_instance_dataset
+from scripts.predict import inference_instance_dataset
 from cellpose import models, io as cp_io
 
 def centroids_from_stack(stack):

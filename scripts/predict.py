@@ -2,16 +2,16 @@
 import argparse
 import json
 from pathlib import Path
-from src.nn_utils.torch_kalman import TorchBatchKalmanFilter
+from src.models.kalman_filter import TorchBatchKalmanFilter
 
 import numpy as np
 import tifffile as tiff
 import torch
 from PIL import Image
 from cellpose import models, io as cp_io
-from src.nn_utils.cell_pose_finetune_model import CellPoseLikelihoodCriteria
+from src.models.trajectory_consistency_model import TrajectoryConsistencyModel
 from config import DATASETS, RESULTS_DIR
-from src.evaluate import evaluate_run
+# from src.evaluate import evaluate_run
 from src.utils import *
 from comparison_methods.temporal_consistency_model import TemporalConsistencyModule
 cp_io.logger_setup()
@@ -59,7 +59,6 @@ def main():
     parser.add_argument("--run-id", type=int, default=1, help="numéro d'entraînement (ex: 3)")
     parser.add_argument("--cellprob-threshold", type=float, default=0.0)
     parser.add_argument("--flow-threshold", type=float, default=0.4)
-    parser.add_argument("--shift", action="store_true")
     args = parser.parse_args()
 
     seq_dir = Path(DATASETS[args.dataset][args.seq])
@@ -74,16 +73,10 @@ def main():
     image_dir = seq_dir / f"cellpose_preprocessed_{diam_cells}" / "images"
     gt_path = seq_dir / f"cellpose_preprocessed_{diam_cells}" / "gt_instances" / "label_tot.tif"
 
-    if args.shift :
-        image_dir = seq_dir / f"cellpose_preprocessed_{diam_cells}_shift" / "images"
-        gt_path = seq_dir / f"cellpose_preprocessed_{diam_cells}_shift" / "gt_instances" / "label_tot.tif"
-        
     # Évaluation
     gt = tiff.imread(gt_path)
     image_files = sorted(image_dir.glob("image_time_*.tif"))
-    if args.shift :
-        gt = gt[:61]
-        image_files = image_files[:61]
+
 
     test_idx = list(range(len(image_files)))
     print(f"Dataset : {args.dataset}/{args.seq}")
@@ -102,7 +95,7 @@ def main():
         gpu=torch.cuda.is_available(),
         pretrained_model=args.model_type,)
         model_check = model_dir/ "final_model_weights.ckpt"
-        model_base = CellPoseLikelihoodCriteria.load_from_checkpoint( model_check, kalman_filter=TorchBatchKalmanFilter(), model=base, lr=1e-2, strict=False)
+        model_base = TrajectoryConsistencyModel.load_from_checkpoint( model_check, kalman_filter=TorchBatchKalmanFilter(), model=base, lr=1e-2, strict=False)
         model = model_base.model
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model.net.to(device)
@@ -168,26 +161,26 @@ def main():
 
 
 
-    print(f"Frames prédites : {len(instances_list)}")
-    print(f"Frames GT : {len(gt)}")
-    metrics = {}
-    metrics = evaluate_run(instances_list, gt, test_idx)
-    print(metrics)
+    # print(f"Frames prédites : {len(instances_list)}")
+    # print(f"Frames GT : {len(gt)}")
+    # metrics = {}
+    # metrics = evaluate_run(instances_list, gt, test_idx)
+    # print(metrics)
 
-    # Configuration et métriques
-    config_path = model_dir / "config.json"
-    data = json.loads(config_path.read_text()) if config_path.exists() else {}
+    # # Configuration et métriques
+    # config_path = model_dir / "config.json"
+    # data = json.loads(config_path.read_text()) if config_path.exists() else {}
 
-    data.update({
-        f"{args.dataset}_{args.seq}": metrics,
-        "cellpose_config": {
-            "model_type": args.model_type,
-            "cellprob_threshold": args.cellprob_threshold,
-            "flow_threshold": args.flow_threshold,
-        },
-    })
+    # data.update({
+    #     f"{args.dataset}_{args.seq}": metrics,
+    #     "cellpose_config": {
+    #         "model_type": args.model_type,
+    #         "cellprob_threshold": args.cellprob_threshold,
+    #         "flow_threshold": args.flow_threshold,
+    #     },
+    # })
 
-    config_path.write_text(json.dumps(data, indent=4))
+    # config_path.write_text(json.dumps(data, indent=4))
 
 
 if __name__ == "__main__":

@@ -9,13 +9,13 @@ from lightning.pytorch.loggers import TensorBoardLogger
 import numpy as np
 
 from config import DATASETS, RESULTS_DIR
-from config import SPLIT_RATIO_FINETUNE as SPLIT_RATIO
 from src.utils import make_run_dir
 from comparison_methods.temporal_consistency_model import TemporalConsistencyModule
 from pathlib import Path
 
 from comparison_methods.temporal_consistency_model import TemporalPairDataset
-from src.utils import read_image
+from src.utils import load_image
+from config import TARGET_DIAMETER
 from cellpose import models
 
 def get_parser():
@@ -26,12 +26,10 @@ def get_parser():
                         choices=["01", "02", "03", "04", "05"])
     parser.add_argument("--pretrained", type=str,default="nuclei", choices=["cyto3", "nuclei"],
                         help="model de cellpose pré-entraîné (ex: cyto3, nuclei)")
-    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--lr", type=float, default=1e-6)
     parser.add_argument("--max-epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=20)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--shift", action="store_true")
-
     return parser
 
 
@@ -45,22 +43,18 @@ def main():
     run_dir = make_run_dir(
         f"{args.dataset}/cellpose_temporal_consistency", RESULTS_DIR
     )
-    if args.pretrained == "cyto3":
-        diam_cells = "30.0"
-    elif args.pretrained == "nuclei":
-        diam_cells = "17.0"
+    diam_cells = TARGET_DIAMETER[args.pretrained]
+
     run_dir.mkdir(parents=True, exist_ok=True)
     # 1. Préparer le dataset
     seq = args.seq[0]  # pour l'instant, on ne gère qu'une seule séquence
     seq_dir = Path(DATASETS[args.dataset][seq])
     image_files = sorted((seq_dir / f"cellpose_preprocessed_{diam_cells}/images").glob("image_time_*.tif"))
    
-    if args.shift:
-        image_files = sorted((seq_dir / f"cellpose_preprocessed_{diam_cells}_shift" / "images").glob("image_time_*.tif"))[:61]
 
     img_list, gt_list = [], []
     for i, f in enumerate(image_files):
-        img = read_image(f)
+        img = load_image(f)
         img_list.append(img)     # [H, W]
         gt_list.append(np.zeros_like(img))   # [2, H, W] (fg + dist)
 
@@ -111,7 +105,7 @@ def main():
 
 
     config = {
-            "dataset": args.dataset, "sequence": "05",
+            "dataset": args.dataset, "sequence": list(args.seq),
             "is_train_seq": True,  "batch_size": args.batch_size,
             "path_pretrained_model": str(args.pretrained),
             "lr": args.lr, 
