@@ -15,7 +15,7 @@ The framework relies on:
 - Trajectory likelihood evaluation under Brownian or directed motion models.
 - Unsupervised fine-tuning through a trajectory-based temporal consistency loss.
 
-![Overview of the proposed framework](figures/method_overview.png)
+![Overview of the proposed framework](method_overview.png)
 
 ## Repository structure
 
