@@ -35,7 +35,7 @@ Clone the repository and navigate to its root directory.
 
 The implementation relies on Python 3.10, PyTorch, PyTorch Lightning and Cellpose.
 
-Detailed dependency versions and installation instructions will be provided in the environment configuration file.
+Detailed dependency versions and installation instructions is provided in `environment.yml`.
 
 All commands below should be executed from the root of the repository.
 

@@ -22,29 +22,76 @@ import gc
 torch.backends.cudnn.benchmark = False
 torch.backends.cudnn.deterministic = True
 
-
 def get_parser():
-      parser = argparse.ArgumentParser(description="Fine-tuning Kalman-loss")
-      parser.add_argument("--dataset", default="GOWT1", choices=list(DATASETS.keys()))
-      parser.add_argument("--seq", nargs="+", default=["02"], choices=["01", "02","03", "04", "05"])
-      parser.add_argument("--pretrained", type=str,default="nuclei", choices=["cyto3", "nuclei"],
-                        help="model de cellpose pré-entraîné (ex: cyto3, nuclei)")
-      parser.add_argument("--stride", type=int,default=20,
-                              help="stride des trajectoires vues par le reseau")
-      parser.add_argument("--lr", type=float, default=1e-5)        
-      parser.add_argument("--seq-length", type=int, default=20)    
-      parser.add_argument("--max-epochs", type=int, default=30)    
-      parser.add_argument("--batch-size", type=int, default=1)     
-      parser.add_argument("--kalman-model", default="brownian", choices=["brownian", "directed"])
-    
-      parser.add_argument("--flow-loss", action="store_true")
-      parser.add_argument("--prob-loss", action="store_true") 
-      parser.add_argument("--w-kalman", type=float, nargs=3,
-                        default=[1.0, 1.0, 0.000],
-                        help="poids loss Kalman (x, y, area)")
+    parser = argparse.ArgumentParser(
+        description="Unsupervised fine-tuning using trajectory-based temporal consistency."
+    )
 
+    parser.add_argument(
+        "--dataset", default="GOWT1", choices=list(DATASETS.keys()),
+        help="Dataset used for fine-tuning."
+    )
 
-      return parser
+    parser.add_argument(
+        "--seq", nargs="+", default=["02"],
+        choices=["01", "02", "03", "04", "05"],
+        help="Sequences used for fine-tuning."
+    )
+
+    parser.add_argument(
+        "--pretrained", type=str, default="nuclei",
+        choices=["cyto3", "nuclei"],
+        help="Pretrained Cellpose model."
+    )
+
+    parser.add_argument(
+        "--stride", type=int, default=20,
+        help="Temporal stride between consecutive sequence windows."
+    )
+
+    parser.add_argument(
+        "--lr", type=float, default=1e-5,
+        help="Learning rate."
+    )
+
+    parser.add_argument(
+        "--seq-length", type=int, default=20,
+        help="Number of consecutive frames in each temporal window."
+    )
+
+    parser.add_argument(
+        "--max-epochs", type=int, default=30,
+        help="Maximum number of fine-tuning epochs."
+    )
+
+    parser.add_argument(
+        "--batch-size", type=int, default=1,
+        help="Number of samples per training batch."
+    )
+
+    parser.add_argument(
+        "--kalman-model", default="brownian",
+        choices=["brownian", "directed"],
+        help="Motion model used to evaluate trajectory consistency."
+    )
+
+    parser.add_argument(
+        "--flow-loss", action="store_true",
+        help="Enable trajectory consistency loss using flow-based centroid extraction."
+    )
+
+    parser.add_argument(
+        "--prob-loss", action="store_true",
+        help="Enable trajectory consistency loss using probability-based centroid extraction."
+    )
+
+    parser.add_argument(
+        "--w-kalman", type=float, nargs=3,
+        default=[1.0, 1.0, 0.0],
+        help="Weights of the Kalman loss for the x-coordinate, y-coordinate and cell area."
+    )
+
+    return parser
 
 
 def main():

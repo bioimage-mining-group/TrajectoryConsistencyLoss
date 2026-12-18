@@ -197,7 +197,6 @@ transition_matrix_brownian = build_transition_matrix(
     n_observed_features=2,
 )
 
-print(transition_matrix_brownian)
 
 transition_matrices = [transition_matrix_brownian]
 ###

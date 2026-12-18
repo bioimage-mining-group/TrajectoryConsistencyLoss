@@ -1,19 +1,18 @@
 import numpy as np
-from teflon_tracker.kalman_filter_collection_pmms import KalmanFilterCollection
+from external.teflon_tracker.kalman_filter_collection_pmms import KalmanFilterCollection
 from copy import deepcopy
 from tqdm import tqdm
 from functools import partial
 import os
-import time
 from scipy.sparse import coo_matrix
 
-from lab_utils.assignment.linear_assignment_solvers import (
+from external.lab_utils.lab_utils.assignment.linear_assignment_solvers import (
     build_sparse_dist_matrix,
     build_full_matching_sparse_dist_matrix,
     build_sparse_loglikelihood_matrix,
     solve_assignment_sparse_from_full_matrix,
 )
-from lab_utils.utils import sort_track_array_by_id_then_time
+from external.lab_utils.lab_utils.utils import sort_track_array_by_id_then_time
 import multiprocessing as mp
 mp.set_start_method('fork', force=True)
 

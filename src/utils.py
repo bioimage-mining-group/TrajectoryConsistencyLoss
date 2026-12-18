@@ -1,7 +1,6 @@
 import numpy as np
 from PIL import Image
 from skimage.measure import regionprops
-import nibabel as nib
 from scipy.ndimage import center_of_mass
 from scipy import ndimage as ndi
 from skimage.feature import peak_local_max
